@@ -36,6 +36,8 @@ SES starts in sandbox. Request production access in SES console (per region).
 Find secret `ses/smtp/codeleap.net` in Secrets Manager.
 Contains smtpHost/smtpPort/smtpUsername/smtpPassword.
 
+NOTE: to test, you can also use the access key but need to convert with `npm run gen-smtp-password <secretAccessKey> [region]` function.
+
 
 ## Send test email
 ```bash
@@ -45,17 +47,7 @@ swaks \
   --server email-smtp.eu-central-1.amazonaws.com \
   --port 587 \
   --auth LOGIN \
-  --auth-user ses-smtp-codeleap-net \
-  --auth-password <pass> \
+  --auth-user <keyId> \
+  --auth-password <smtp password> \
   --tls
 ```
-
-swaks \
-  --to manh.pham@codeleap.de \
-  --from test@codeleap.net \
-  --server email-smtp.eu-central-1.amazonaws.com \
-  --port 587 \
-  --auth LOGIN \
-  --auth-user ses-smtp-codeleap-net \
-  --auth-password 5XPMQ4bCHifg6a+Jsqb51GlXUQ3pyGB5JbM4j/HE \
-  --tls

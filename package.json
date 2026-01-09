@@ -6,6 +6,7 @@
   "scripts": {
     "build": "tsc",
     "watch": "tsc -w",
+    "gen-smtp-password": "ts-node ./gen-smtp-password.ts",
     "cdk": "cdk",
     "synth": "cdk synth",
     "deploy": "cdk deploy",

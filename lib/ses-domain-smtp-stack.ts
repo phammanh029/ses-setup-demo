@@ -11,20 +11,6 @@ export interface SesDomainSmtpStackProps extends cdk.StackProps {
   hostedZoneId?: string;
 }
 
-function relativeRecordName(fqdn: string, zoneName: string) {
-  const z = zoneName.replace(/\.$/, ''); // remove trailing dot
-  const f = fqdn.replace(/\.$/, ''); // remove trailing dot
-
-  // Remove ".<zoneName>" suffix if present
-  const suffix = `.${z}`;
-  if (f.toLowerCase().endsWith(suffix.toLowerCase())) {
-    return f.slice(0, -suffix.length);
-  }
-
-  // If it doesn't match, just return as-is (better than mangling)
-  return f;
-}
-
 export class SesDomainSmtpStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props: SesDomainSmtpStackProps) {
     super(scope, id, props);
@@ -44,10 +30,16 @@ export class SesDomainSmtpStack extends cdk.Stack {
       userName: `ses-smtp-${props.domainName.replace(/\./g, '-')}`,
     });
 
-    emailIdentity.grantSendEmail(smtpUser);
+    // allow to send email only
+    smtpUser.addToPolicy(
+      new iam.PolicyStatement({
+        actions: ['ses:SendRawEmail', 'ses:SendEmail'],
+        resources: ['*'],
+      })
+    );
 
-    const accessKey = new iam.CfnAccessKey(this, 'SesSmtpAccessKey', {
-      userName: smtpUser.userName,
+    const accessKey = new iam.AccessKey(this, 'SesSmtpAccessKey', {
+      user: smtpUser,
     });
 
     /**
@@ -60,7 +52,7 @@ export class SesDomainSmtpStack extends cdk.Stack {
         secretName: `ses/smtp/${props.domainName}`,
         description:
           'SES SMTP credentials (smtpUsername=IAM accessKeyId; smtpPassword derived from IAM secretAccessKey).',
-        secretStringValue: new cdk.SecretValue(accessKey.attrSecretAccessKey),
+        secretStringValue: accessKey.secretAccessKey,
       }
     );
 
@@ -77,31 +69,28 @@ export class SesDomainSmtpStack extends cdk.Stack {
 
       // TODO: this doesn't work since name is fully qualified domain name, it should be relative
       // create new cname records for DKIM
-      new DnsZone.CnameRecord(this, 'DkimCname1', {
-        zone: dns,
-        recordName: cdk.Lazy.string({
-          produce: () => emailIdentity.dkimDnsTokenName1,
-        }),
-        domainName: emailIdentity.dkimDnsTokenValue1,
-        ttl: cdk.Duration.minutes(30),
+      new DnsZone.CfnRecordSet(this, 'DkimCname1', {
+        hostedZoneId: dns.hostedZoneId,
+        name: emailIdentity.dkimDnsTokenName1,
+        ttl: '1800',
+        type: 'CNAME',
+        resourceRecords: [emailIdentity.dkimDnsTokenValue1],
       });
 
-      new DnsZone.CnameRecord(this, 'DkimCname2', {
-        zone: dns,
-        recordName: cdk.Lazy.string({
-          produce: () => emailIdentity.dkimDnsTokenName2,
-        }),
-        domainName: emailIdentity.dkimDnsTokenValue2,
-        ttl: cdk.Duration.minutes(30),
+      new DnsZone.CfnRecordSet(this, 'DkimCname2', {
+        hostedZoneId: dns.hostedZoneId,
+        name: emailIdentity.dkimDnsTokenName2,
+        ttl: '1800',
+        type: 'CNAME',
+        resourceRecords: [emailIdentity.dkimDnsTokenValue2],
       });
 
-      new DnsZone.CnameRecord(this, 'DkimCname3', {
-        zone: dns,
-        recordName: cdk.Lazy.string({
-          produce: () => emailIdentity.dkimDnsTokenName3,
-        }),
-        domainName: emailIdentity.dkimDnsTokenValue3,
-        ttl: cdk.Duration.minutes(30),
+      new DnsZone.CfnRecordSet(this, 'DkimCname3', {
+        hostedZoneId: dns.hostedZoneId,
+        name: emailIdentity.dkimDnsTokenName3,
+        ttl: '1800',
+        type: 'CNAME',
+        resourceRecords: [emailIdentity.dkimDnsTokenValue3],
       });
     }
 
@@ -117,9 +106,12 @@ export class SesDomainSmtpStack extends cdk.Stack {
       value: `v=spf1 include:amazonses.com ~all`,
     });
 
+    // output smtp user name
+    new cdk.CfnOutput(this, 'SmtpUsername', { value: accessKey.accessKeyId });
+
     // reminder output about DKIM (you will add at domain provider)
     new cdk.CfnOutput(this, 'DKIM DNS name', {
-      value: cdk.Lazy.string({ produce: () => emailIdentity.dkimDnsTokenName1.replace(props.domainName, '') }),
+      value: emailIdentity.dkimDnsTokenName1,
     });
     new cdk.CfnOutput(this, 'DKIM DNS token', {
       value: emailIdentity.dkimDnsTokenValue1,

@@ -75,37 +75,31 @@ export class SesDomainSmtpStack extends cdk.Stack {
         }
       );
 
-      const r1 = relativeRecordName(
-        emailIdentity.dkimDnsTokenName1,
-        props.domainName
-      );
-      const r2 = relativeRecordName(
-        emailIdentity.dkimDnsTokenName2,
-        props.domainName
-      );
-      const r3 = relativeRecordName(
-        emailIdentity.dkimDnsTokenName3,
-        props.domainName
-      );
-
+      // TODO: this doesn't work since name is fully qualified domain name, it should be relative
       // create new cname records for DKIM
       new DnsZone.CnameRecord(this, 'DkimCname1', {
         zone: dns,
-        recordName: r1,
+        recordName: cdk.Lazy.string({
+          produce: () => emailIdentity.dkimDnsTokenName1,
+        }),
         domainName: emailIdentity.dkimDnsTokenValue1,
         ttl: cdk.Duration.minutes(30),
       });
 
       new DnsZone.CnameRecord(this, 'DkimCname2', {
         zone: dns,
-        recordName: r2,
+        recordName: cdk.Lazy.string({
+          produce: () => emailIdentity.dkimDnsTokenName2,
+        }),
         domainName: emailIdentity.dkimDnsTokenValue2,
         ttl: cdk.Duration.minutes(30),
       });
 
       new DnsZone.CnameRecord(this, 'DkimCname3', {
         zone: dns,
-        recordName: r3,
+        recordName: cdk.Lazy.string({
+          produce: () => emailIdentity.dkimDnsTokenName3,
+        }),
         domainName: emailIdentity.dkimDnsTokenValue3,
         ttl: cdk.Duration.minutes(30),
       });
@@ -125,7 +119,7 @@ export class SesDomainSmtpStack extends cdk.Stack {
 
     // reminder output about DKIM (you will add at domain provider)
     new cdk.CfnOutput(this, 'DKIM DNS name', {
-      value: emailIdentity.dkimDnsTokenName1.replace(props.domainName, ''),
+      value: cdk.Lazy.string({ produce: () => emailIdentity.dkimDnsTokenName1.replace(props.domainName, '') }),
     });
     new cdk.CfnOutput(this, 'DKIM DNS token', {
       value: emailIdentity.dkimDnsTokenValue1,

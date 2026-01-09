@@ -1,0 +1,29 @@
+{
+  "name": "ses-cdk",
+  "version": "0.1.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc -w",
+    "cdk": "cdk",
+    "synth": "cdk synth",
+    "deploy": "cdk deploy",
+    "destroy": "cdk destroy"
+  },
+  "devDependencies": {
+    "@types/node": "^25.0.3",
+    "aws-cdk": "^2.1100.3",
+    "typescript": "^5.9.3"
+  },
+  "description": "## Prereqs - Node.js 18+ - AWS CLI configured (aws configure) - CDK bootstrap done in your account/region:   cdk bootstrap",
+  "main": "index.js",
+  "directories": {
+    "lib": "lib"
+  },
+  "author": "",
+  "dependencies": {
+    "aws-cdk-lib": "^2.234.1",
+    "constructs": "^10.4.4"
+  }
+}
